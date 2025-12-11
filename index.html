@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mario Platformer Game</title>
+    <style>
+        :root {
+            --color-bg-primary: #1a1a2e;
+            --color-text: #eaeaea;
+            --color-primary: #00d4ff;
+            --color-success: #00ff00;
+            --color-error: #ff4444;
+            --color-warning: #ffaa00;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: var(--color-bg-primary);
+            color: var(--color-text);
+            font-family: Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 10px;
+            overflow: hidden;
+        }
+
+        .container {
+            max-width: 900px;
+            width: 100%;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 10px;
+            color: var(--color-primary);
+            font-size: 24px;
+        }
+
+        #gameCanvas {
+            border: 3px solid var(--color-primary);
+            background: linear-gradient(to bottom, #87CEEB 0%, #E0F6FF 100%);
+            display: block;
+            margin: 0 auto;
+            width: 100%;
+            max-width: 800px;
+            height: auto;
+            aspect-ratio: 800 / 600;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 10px;
+            padding: 10px;
+            background-color: rgba(0, 212, 255, 0.1);
+            border: 2px solid var(--color-primary);
+            border-radius: 8px;
+            font-size: 12px;
+        }
+
+        .stat {
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 10px;
+            color: var(--color-warning);
+            text-transform: uppercase;
+        }
+
+        .stat-value {
+            font-size: 16px;
+            font-weight: bold;
+            color: var(--color-success);
+        }
+
+        .controls {
+            margin-top: 10px;
+            padding: 10px;
+            background-color: rgba(0, 212, 255, 0.1);
+            border: 2px solid var(--color-primary);
+            border-radius: 8px;
+            text-align: center;
+            font-size: 12px;
+        }
+
+        .controls p {
+            margin: 5px 0;
+        }
+
+        .mobile-controls {
+            display: none;
+            margin-top: 10px;
+            padding: 15px;
+            background-color: rgba(0, 212, 255, 0.1);
+            border: 2px solid var(--color-primary);
+            border-radius: 8px;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 10px;
+            align-items: center;
+            justify-items: center;
+        }
+
+        .mobile-controls.show {
+            display: grid;
+        }
+
+        .mobile-btn {
+            width: 60px;
+            height: 60px;
+            font-size: 24px;
+            border: 2px solid var(--color-primary);
+            background: rgba(0, 212, 255, 0.2);
+            color: var(--color-primary);
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.1s;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+
+        .mobile-btn:active {
+            background: rgba(0, 212, 255, 0.5);
+            transform: scale(0.95);
+        }
+
+        .mobile-btn.jump {
+            grid-column: 2;
+        }
+
+        .mobile-btn.right {
+            grid-column: 3;
+        }
+
+        @media (max-width: 768px) {
+            .mobile-controls.show {
+                display: grid;
+            }
+            .controls {
+                display: none;
+            }
+            h1 {
+                font-size: 20px;
+                margin-bottom: 5px;
+            }
+            .stats {
+                font-size: 11px;
+                padding: 8px;
+            }
+            .stat-value {
+                font-size: 14px;
+            }
+        }
+
+        .info {
+            margin-top: 10px;
+            padding: 10px;
+            background-color: rgba(0, 212, 255, 0.05);
+            border-left: 4px solid var(--color-primary);
+            border-radius: 4px;
+            font-size: 12px;
+            display: none;
+        }
+
+        .info.show {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎮 Mario Platformer</h1>
+        
+        nvas id="gameCanvas" width="8000" height="600"></canvas>
+
+        <div class="stats">
+            <div class="stat">
+                <div class="stat-label">Score</div>
+                <div class="stat-value" id="score">0</div>
+            </div>
+            <div class="stat">
+                <div class="stat-label">Lives</div>
+                <div class="stat-value" id="lives">3</div>
+            </div>
+            <div class="stat">
+                <div class="stat-label">Level</div>
+                <div class="stat-value" id="level">1</div>
+            </div>
+            <div class="stat">
+                <div class="stat-label">Status</div>
+                <div class="stat-value" id="status" style="color: var(--color-warning);">Playing</div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <p><strong>Controls:</strong></p>
+            <p>← → Arrow Keys or A/D to Move | Space to Jump</p>
+            <p>Collect coins (yellow circles) | Avoid enemies (red circles) | Reach the flag!</p>
+        </div>
+
+        <div class="mobile-controls" id="mobileControls">
+            <button class="mobile-btn left" id="leftBtn">◀</button>
+            <button class="mobile-btn jump" id="jumpBtn">⬆️</button>
+            <button class="mobile-btn right" id="rightBtn">▶</button>
+        </div>
+
+        <div class="info show">
+            💡 <strong>Tip:</strong> Jump on enemies to defeat them. Collect coins for points. Reach the flag to win!
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Detect mobile
+        const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+        if (isMobile) {
+            document.getElementById('mobileControls').classList.add('show');
+        }
+
+        // Game Variables
+        let gameState = 'playing';
+        let score = 0;
+        let lives = 3;
+        let level = 1;
+        let cameraX = 0;
+
+        // Player Object
+        const player = {
+            x: 50,
+            y: 400,
+            width: 30,
+            height: 40,
+            velocityY: 0,
+            velocityX: 0,
+            speed: 2.5,
+            jumpPower: 12,
+            isJumping: false,
+            color: '#FF0000'
+        };
+
+        // Input Handling
+        const keys = {};
+        
+        // Keyboard
+        window.addEventListener('keydown', (e) => {
+            keys[e.key.toLowerCase()] = true;
+            if (e.key === ' ') e.preventDefault();
+        });
+        window.addEventListener('keyup', (e) => {
+            keys[e.key.toLowerCase()] = false;
+        });
+
+        // Mobile Touch Controls
+        const leftBtn = document.getElementById('leftBtn');
+        const rightBtn = document.getElementById('rightBtn');
+        const jumpBtn = document.getElementById('jumpBtn');
+
+        function setTouchActive(btn, active) {
+            if (active) {
+                btn.style.background = 'rgba(0, 212, 255, 0.5)';
+                btn.style.transform = 'scale(0.95)';
+            } else {
+                btn.style.background = 'rgba(0, 212, 255, 0.2)';
+                btn.style.transform = 'scale(1)';
+            }
+        }
+
+        leftBtn.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            keys['a'] = true;
+            setTouchActive(leftBtn, true);
+        });
+        leftBtn.addEventListener('touchend', (e) => {
+            e.preventDefault();
+            keys['a'] = false;
+            setTouchActive(leftBtn, false);
+        });
+
+        rightBtn.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            keys['d'] = true;
+            setTouchActive(rightBtn, true);
+        });
+        rightBtn.addEventListener('touchend', (e) => {
+            e.preventDefault();
+            keys['d'] = false;
+            setTouchActive(rightBtn, false);
+        });
+
+        jumpBtn.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            keys[' '] = true;
+            setTouchActive(jumpBtn, true);
+        });
+        jumpBtn.addEventListener('touchend', (e) => {
+            e.preventDefault();
+            keys[' '] = false;
+            setTouchActive(jumpBtn, false);
+        });
+
+        // Mouse support for mobile buttons
+        leftBtn.addEventListener('mousedown', () => { keys['a'] = true; });
+        leftBtn.addEventListener('mouseup', () => { keys['a'] = false; });
+        leftBtn.addEventListener('mouseleave', () => { keys['a'] = false; });
+
+        rightBtn.addEventListener('mousedown', () => { keys['d'] = true; });
+        rightBtn.addEventListener('mouseup', () => { keys['d'] = false; });
+        rightBtn.addEventListener('mouseleave', () => { keys['d'] = false; });
+
+        jumpBtn.addEventListener('mousedown', () => { keys[' '] = true; });
+        jumpBtn.addEventListener('mouseup', () => { keys[' '] = false; });
+        jumpBtn.addEventListener('mouseleave', () => { keys[' '] = false; });
+
+        // Platform Class
+        class Platform {
+            constructor(x, y, width, height, color = '#8B4513') {
+                this.x = x;
+                this.y = y;
+                this.width = width;
+                this.height = height;
+                this.color = color;
+            }
+
+            draw() {
+                ctx.fillStyle = this.color;
+                ctx.fillRect(this.x - cameraX, this.y, this.width, this.height);
+                ctx.strokeStyle = '#654321';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(this.x - cameraX, this.y, this.width, this.height);
+            }
+
+            collidesWith(obj) {
+                return obj.x + obj.width > this.x &&
+                       obj.x < this.x + this.width &&
+                       obj.y + obj.height >= this.y &&
+                       obj.y + obj.height <= this.y + this.height &&
+                       obj.velocityY >= 0;
+            }
+        }
+
+        // Coin Class
+        class Coin {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.radius = 8;
+                this.collected = false;
+            }
+
+            draw() {
+                if (this.collected) return;
+                ctx.fillStyle = '#FFD700';
+                ctx.beginPath();
+                ctx.arc(this.x - cameraX, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#FFA500';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            }
+
+            checkCollection(obj) {
+                const dx = this.x - obj.x;
+                const dy = this.y - obj.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                if (distance < this.radius + obj.width / 2) {
+                    this.collected = true;
+                    score += 10;
+                    return true;
+                }
+                return false;
+            }
+        }
+
+        // Enemy Class
+        class Enemy {
+            constructor(x, y, speed = 2) {
+                this.x = x;
+                this.y = y;
+                this.width = 30;
+                this.height = 30;
+                this.speed = speed;
+                this.direction = 1;
+                this.minX = x - 100;
+                this.maxX = x + 100;
+                this.color = '#FF0000';
+                this.defeated = false;
+            }
+
+            update() {
+                if (!this.defeated) {
+                    this.x += this.speed * this.direction;
+                    if (this.x <= this.minX || this.x >= this.maxX) {
+                        this.direction *= -1;
+                    }
+                }
+            }
+
+            draw() {
+                if (this.defeated) return;
+                ctx.fillStyle = this.color;
+                ctx.fillRect(this.x - cameraX, this.y, this.width, this.height);
+                ctx.fillStyle = '#FFFFFF';
+                ctx.fillRect(this.x - cameraX + 5, this.y + 8, 6, 6);
+                ctx.fillRect(this.x - cameraX + 18, this.y + 8, 6, 6);
+                ctx.fillStyle = '#000000';
+                ctx.fillRect(this.x - cameraX + 6, this.y + 9, 3, 3);
+                ctx.fillRect(this.x - cameraX + 20, this.y + 9, 3, 3);
+            }
+
+            collidesWith(obj) {
+                return obj.x + obj.width > this.x &&
+                       obj.x < this.x + this.width &&
+                       obj.y + obj.height > this.y &&
+                       obj.y < this.y + this.height;
+            }
+        }
+
+        // Goal Flag Class
+        class Goal {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.width = 30;
+                this.height = 60;
+            }
+
+            draw() {
+                ctx.fillStyle = '#8B4513';
+                ctx.fillRect(this.x - cameraX + 12, this.y, 6, 60);
+                ctx.fillStyle = '#FF0000';
+                ctx.beginPath();
+                ctx.moveTo(this.x - cameraX + 18, this.y + 10);
+                ctx.lineTo(this.x - cameraX + 18, this.y + 30);
+                ctx.lineTo(this.x - cameraX + 30, this.y + 20);
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            collidesWith(obj) {
+                return obj.x + obj.width > this.x &&
+                       obj.x < this.x + this.width &&
+                       obj.y + obj.height > this.y &&
+                       obj.y < this.y + this.height;
+            }
+        }
+
+        let platforms = [];
+        let coins = [];
+        let enemies = [];
+        let goal = null;
+
+        function initLevel() {
+            platforms = [];
+            coins = [];
+            enemies = [];
+            gameState = 'playing';
+
+            platforms.push(new Platform(0, 550, 2000, 50, '#228B22'));
+            platforms.push(new Platform(150, 480, 120, 20));
+            platforms.push(new Platform(350, 420, 120, 20));
+            platforms.push(new Platform(550, 360, 120, 20));
+            platforms.push(new Platform(750, 300, 120, 20));
+            platforms.push(new Platform(950, 420, 120, 20));
+            platforms.push(new Platform(1150, 480, 200, 20));
+
+            coins.push(new Coin(210, 450));
+            coins.push(new Coin(410, 390));
+            coins.push(new Coin(610, 330));
+            coins.push(new Coin(810, 270));
+            coins.push(new Coin(1010, 390));
+            coins.push(new Coin(1250, 450));
+
+            enemies.push(new Enemy(300, 500, 1.5));
+            enemies.push(new Enemy(700, 440, 2));
+            enemies.push(new Enemy(1100, 380, 1.5));
+
+            goal = new Goal(1400, 490);
+
+            player.x = 50;
+            player.y = 400;
+            player.velocityY = 0;
+            player.velocityX = 0;
+            cameraX = 0;
+
+            document.getElementById('level').textContent = level;
+            document.getElementById('lives').textContent = lives;
+            document.getElementById('score').textContent = score;
+        }
+
+        function updatePlayer() {
+            if (gameState !== 'playing') return;
+
+            if (keys['arrowleft'] || keys['a']) {
+                player.velocityX = -player.speed;
+            } else if (keys['arrowright'] || keys['d']) {
+                player.velocityX = player.speed;
+            } else {
+                player.velocityX = 0;
+            }
+
+            player.x += player.velocityX;
+
+            if (player.x < 0) player.x = 0;
+            if (player.x + player.width > 1600) player.x = 1600 - player.width;
+
+            player.velocityY += 0.4;
+            if (player.velocityY > 12) player.velocityY = 12;
+
+            player.y += player.velocityY;
+
+            player.isJumping = true;
+            platforms.forEach(platform => {
+                if (platform.collidesWith(player)) {
+                    player.y = platform.y - player.height;
+                    player.velocityY = 0;
+                    player.isJumping = false;
+                }
+            });
+
+            if ((keys[' '] || keys['spacebar']) && !player.isJumping) {
+                player.velocityY = -player.jumpPower;
+                player.isJumping = true;
+            }
+
+            cameraX = player.x - 100;
+            if (cameraX < 0) cameraX = 0;
+            if (cameraX > 800) cameraX = player.x - 100;
+
+            if (player.y > 600) {
+                lives--;
+                if (lives <= 0) {
+                    gameState = 'gameOver';
+                    document.getElementById('status').textContent = 'Game Over!';
+                    document.getElementById('status').style.color = 'var(--color-error)';
+                } else {
+                    player.x = 50;
+                    player.y = 400;
+                    player.velocityY = 0;
+                }
+            }
+
+            coins.forEach(coin => coin.checkCollection(player));
+
+            enemies.forEach(enemy => {
+                if (enemy.collidesWith(player)) {
+                    if (player.velocityY > 0 && player.y + player.height - 15 < enemy.y + enemy.height / 2) {
+                        enemy.defeated = true;
+                        player.velocityY = -8;
+                        score += 50;
+                    } else {
+                        lives--;
+                        if (lives <= 0) {
+                            gameState = 'gameOver';
+                            document.getElementById('status').textContent = 'Game Over!';
+                            document.getElementById('status').style.color = 'var(--color-error)';
+                        } else {
+                            player.x = 50;
+                            player.y = 400;
+                            player.velocityY = 0;
+                        }
+                    }
+                }
+            });
+
+            if (goal.collidesWith(player)) {
+                gameState = 'won';
+                level++;
+                score += 100;
+                document.getElementById('status').textContent = 'Level Complete!';
+                document.getElementById('status').style.color = 'var(--color-success)';
+            }
+
+            document.getElementById('lives').textContent = lives;
+            document.getElementById('score').textContent = score;
+        }
+
+        function updateEnemies() {
+            enemies.forEach(enemy => enemy.update());
+        }
+
+        function drawPlayer() {
+            ctx.fillStyle = player.color;
+            ctx.fillRect(player.x - cameraX, player.y, player.width, player.height);
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(player.x - cameraX + 5, player.y + 10, 6, 6);
+            ctx.fillRect(player.x - cameraX + 18, player.y + 10, 6, 6);
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(player.x - cameraX + 8, player.y + 22, 14, 3);
+        }
+
+        function draw() {
+            const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            gradient.addColorStop(0, '#87CEEB');
+            gradient.addColorStop(1, '#E0F6FF');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            platforms.forEach(p => p.draw());
+            coins.forEach(c => c.draw());
+            enemies.forEach(e => e.draw());
+            goal.draw();
+            drawPlayer();
+
+            if (gameState === 'gameOver') {
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = '#FF4444';
+                ctx.font = 'bold 48px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText('GAME OVER', canvas.width / 2, canvas.height / 2);
+            }
+
+            if (gameState === 'won') {
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = '#00FF00';
+                ctx.font = 'bold 48px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText('LEVEL ' + level + ' UNLOCKED', canvas.width / 2, canvas.height / 2);
+                ctx.font = '20px Arial';
+                ctx.fillText('Press Space to continue...', canvas.width / 2, canvas.height / 2 + 50);
+                
+                if (keys[' '] || keys['spacebar']) {
+                    setTimeout(() => {
+                        initLevel();
+                    }, 300);
+                }
+            }
+        }
+
+        function gameLoop() {
+            updatePlayer();
+            updateEnemies();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        initLevel();
+        gameLoop();
+    </script>
+</body>
+</html>

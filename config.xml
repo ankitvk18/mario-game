@@ -1,0 +1,14 @@
+<?xml version='1.0' encoding='utf-8'?>
+<widget id="com.example.mariogame" version="1.0.0" xmlns="http://www.w3.org/ns/widgets">
+    <name>Mario Game</name>
+    <description>An exciting Mario-style platformer game</description>
+    <author email="dev@example.com" href="https://example.com">Developer</author>
+    tent src="index.html" />
+    <allow-intent href="http://*/*" />
+    <allow-intent href="https://*/*" />
+    <preference name="Orientation" value="landscape" />
+    <preference name="FullScreen" value="false" />
+    <preference name="StatusBarBackgroundColor" value="#000000" />
+    <preference name="android-minSdkVersion" value="19" />
+    <preference name="AndroidLaunchMode" value="singleTop" />
+</widget>
